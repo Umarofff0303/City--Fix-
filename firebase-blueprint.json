@@ -1,0 +1,48 @@
+{
+  "entities": {
+    "Report": {
+      "title": "Report",
+      "description": "A report of a city issue like a pothole or broken light.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The UID of the user who created the report." },
+        "userName": { "type": "string", "description": "The name of the user." },
+        "imageUrl": { "type": "string", "description": "Base64 encoded image or URL." },
+        "category": { "type": "string", "enum": ["pothole", "trash", "light", "other"], "description": "Type of issue." },
+        "description": { "type": "string", "description": "User's description of the issue." },
+        "location": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" }
+          }
+        },
+        "status": { "type": "string", "enum": ["pending", "in-progress", "fixed"], "description": "Current status of the fix." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the report was created." }
+      },
+      "required": ["userId", "imageUrl", "category", "location", "status", "createdAt"]
+    },
+    "User": {
+      "title": "User",
+      "description": "User profile information.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] }
+      },
+      "required": ["uid", "email", "role"]
+    }
+  },
+  "firestore": {
+    "/reports/{reportId}": {
+      "schema": "Report",
+      "description": "Collection of city issue reports."
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles."
+    }
+  }
+}

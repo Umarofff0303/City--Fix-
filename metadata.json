@@ -1,0 +1,8 @@
+{
+  "name": "City-Fix",
+  "description": "Yo'llardagi chuqurlar, chiqindilar va singan chiroqlar kabi shahar muammolarini rasmga olib, mas'ullarga xabar berish platformasi.",
+  "requestFramePermissions": [
+    "camera",
+    "geolocation"
+  ]
+}

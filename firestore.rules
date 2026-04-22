@@ -1,0 +1,77 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Fields:
+//   - uid: string (required)
+//   - email: string (required)
+//   - displayName: string
+//   - role: string (required, ['user', 'admin'])
+//
+// Collection: reports
+// Fields:
+//   - userId: string (required)
+//   - userName: string
+//   - imageUrl: string (required)
+//   - category: string (required, ['pothole', 'trash', 'light', 'other'])
+//   - description: string
+//   - location: map (required) { lat: number, lng: number }
+//   - status: string (required, ['pending', 'in-progress', 'fixed'])
+//   - createdAt: timestamp (required)
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "shaxzodbekyetmishboyev3@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role']) &&
+             data.uid is string &&
+             data.email is string &&
+             data.role in ['user', 'admin'];
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['userId', 'imageUrl', 'category', 'location', 'status', 'createdAt']) &&
+             data.userId is string &&
+             data.imageUrl is string &&
+             data.imageUrl.size() < 1048576 && // Limit base64 size
+             data.category in ['pothole', 'trash', 'light', 'other'] &&
+             data.location is map &&
+             data.location.lat is number &&
+             data.location.lng is number &&
+             data.status in ['pending', 'in-progress', 'fixed'] &&
+             data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && request.resource.data.role == 'user';
+      allow update: if isAdmin() || (isOwner(userId) && request.resource.data.role == resource.data.role);
+    }
+
+    match /reports/{reportId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidReport(request.resource.data) && request.resource.data.userId == request.auth.uid;
+      allow update: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid && request.resource.data.userId == resource.data.userId);
+      allow delete: if isAdmin();
+    }
+  }
+}
